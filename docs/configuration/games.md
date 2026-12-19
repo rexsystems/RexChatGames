@@ -29,7 +29,17 @@ Prompt token: `{masked}`.
 
 `min` and `max` are inclusive. If you swap them, the plugin still uses the lower number as the start of the range.
 
-A chat line counts as a guess only when the whole line is an integer, such as `42` or `-3`. `I pick 42` stays in public chat and is not a guess.
+A chat line counts as a guess only when the whole line is an integer, such as `42` or `-3`. `I pick 42` is not a guess. Guesses stay in public chat unless `chat.hide-wrong-guesses` is true.
+
+`hints` answers each wrong guess:
+
+| Key | What it does |
+|---|---|
+| `enabled` | Say higher or lower after a wrong guess, with the range still open. |
+| `show-to` | `everyone` sends the hint to all players who see the round. `player` sends it only to the one who guessed. |
+| `close-range` | A guess this close to the number gets the `hint-higher-close` or `hint-lower-close` line. `0` turns that off. |
+
+The open range shrinks with every guess. After `90` and `30` on a 1 to 100 round, the hint shows `31-89`. A number outside `min` to `max` gets `answer-out-of-range` for that player only and does not move the range.
 
 Prompt tokens: `{min}`, `{max}`.
 

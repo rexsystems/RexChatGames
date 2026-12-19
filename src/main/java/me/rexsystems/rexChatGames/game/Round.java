@@ -14,6 +14,7 @@ public final class Round {
     private final String prompt;
     private final List<String> answers;
     private final long startedAt;
+    private final NumberRange range;
     private UUID winner;
     private long elapsedMillis;
     private boolean closed;
@@ -25,6 +26,23 @@ public final class Round {
         this.prompt = prompt == null ? "" : prompt;
         this.answers = List.copyOf(answers);
         this.startedAt = startedAt;
+        this.range = def.type() == GameType.GUESS_NUMBER ? rangeFor(def, this.answers) : null;
+    }
+
+    private static NumberRange rangeFor(GameDef def, List<String> answers) {
+        if (answers.isEmpty()) {
+            return null;
+        }
+        try {
+            return new NumberRange(def.min(), def.max(), Integer.parseInt(answers.get(0).trim()));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    /** The guess-number range tracker, or null for every other game. */
+    public NumberRange range() {
+        return range;
     }
 
     public long id() {

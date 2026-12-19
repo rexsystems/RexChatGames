@@ -17,7 +17,8 @@ Seven chat games for Paper, Purpur, and Folia. A round starts on a timer or from
 - Per-game rewards as console commands and items, paid on the winner's player scheduler
 - If the winner leaves before that runs, nobody else is paid
 - `/rexchatgames toggle` hides messages and sounds for that player only
-- Chat is cancelled only while a round is active and the line is an answer attempt
+- Guesses stay in public chat, so players can still type numbers and words while a round runs
+- Guess-number answers every wrong guess with higher or lower and the range still open
 - Wins, fastest times, and a short history in SQLite
 - MiniMessage, legacy `&` codes, `&#RRGGBB`, and `#RRGGBB`
 - PlaceholderAPI, including `%rexchatgames_wins%`

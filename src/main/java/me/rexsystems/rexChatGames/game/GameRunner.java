@@ -3,6 +3,7 @@ package me.rexsystems.rexChatGames.game;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import me.rexsystems.rexChatGames.RexChatGames;
 import me.rexsystems.rexChatGames.config.GameDef;
+import me.rexsystems.rexChatGames.config.Settings;
 import me.rexsystems.rexChatGames.reward.RewardGiver;
 import me.rexsystems.rexChatGames.util.SchedulerUtils;
 import org.bukkit.Bukkit;
@@ -116,6 +117,10 @@ public final class GameRunner {
         unpaid(round, player.getUniqueId(), player.getName());
     }
 
+    /**
+     * Looks at a chat line while a round runs. Returns true only when the line should be
+     * hidden from chat. By default every attempt stays visible and the game just reacts to it.
+     */
     public boolean onChat(Player player, String text) {
         Round round = active.get();
         if (round == null || round.isClosed()) {
@@ -133,44 +138,95 @@ public final class GameRunner {
             return false;
         }
         String trimmed = text == null ? "" : text.trim();
-        if (duplicate(player.getUniqueId(), trimmed)) {
-            return true;
+        Boolean earlier = duplicate(player.getUniqueId(), trimmed);
+        if (earlier != null) {
+            return earlier;
         }
+        boolean hide = handle(player, round, result, trimmed);
+        remember(player.getUniqueId(), trimmed, hide);
+        return hide;
+    }
+
+    private boolean handle(Player player, Round round, AnswerJudge.Result result, String trimmed) {
+        Settings.ChatSetting chat = plugin.settings().chat();
         return switch (result) {
             case IGNORE -> false;
             case WRONG -> {
-                plugin.broadcaster().toSender(player, "answer-wrong", tokens(round, player, null));
-                yield true;
+                wrong(player, round, trimmed, chat);
+                yield chat.hideWrongGuesses();
             }
             case CAPITALIZATION -> {
                 String key = plugin.settings().warnOnCapitalization() ? "answer-capitalization" : "answer-wrong";
-                plugin.broadcaster().toSender(player, key, tokens(round, player, null));
-                yield true;
+                plugin.broadcaster().reply(player, key, tokens(round, player, null), chat.wrongReply());
+                yield chat.hideWrongGuesses();
             }
-            case CORRECT -> accept(player, round);
+            case CORRECT -> {
+                accept(player, round);
+                yield chat.hideCorrectAnswers();
+            }
         };
+    }
+
+    private void wrong(Player player, Round round, String trimmed, Settings.ChatSetting chat) {
+        NumberRange range = round.range();
+        Settings.HintSetting hints = plugin.settings().hints();
+        if (range == null) {
+            plugin.broadcaster().reply(player, "answer-wrong", tokens(round, player, null), chat.wrongReply());
+            return;
+        }
+        int guess;
+        try {
+            guess = Integer.parseInt(trimmed);
+        } catch (NumberFormatException ex) {
+            guess = trimmed.startsWith("-") ? Integer.MIN_VALUE : Integer.MAX_VALUE;
+        }
+        NumberRange.Hint hint = range.guess(guess, hints.closeRange());
+        Map<String, String> values = tokens(round, player, null);
+        values.put("guess", trimmed);
+        values.put("low", Integer.toString(hint.low()));
+        values.put("high", Integer.toString(hint.high()));
+        if (hint.direction() == NumberRange.Direction.OUT_OF_RANGE) {
+            Settings.ReplyMode mode = chat.wrongReply() == Settings.ReplyMode.NONE
+                    ? Settings.ReplyMode.ACTIONBAR
+                    : chat.wrongReply();
+            plugin.broadcaster().reply(player, "answer-out-of-range", values, mode);
+            return;
+        }
+        if (!hints.enabled() || hint.direction() == NumberRange.Direction.CORRECT) {
+            plugin.broadcaster().reply(player, "answer-wrong", values, chat.wrongReply());
+            return;
+        }
+        String key = (hint.direction() == NumberRange.Direction.HIGHER ? "hint-higher" : "hint-lower")
+                + (hint.close() ? "-close" : "");
+        if (hints.everyone()) {
+            plugin.broadcaster().toReceiversLater(key, values);
+            if (!plugin.onlinePlayers().receives(player)) {
+                plugin.broadcaster().reply(player, key, values, Settings.ReplyMode.CHAT);
+            }
+        } else {
+            plugin.broadcaster().reply(player, key, values, Settings.ReplyMode.CHAT);
+        }
     }
 
     public void shutdown() {
         cancelTimeout();
     }
 
-    private boolean accept(Player player, Round round) {
+    private void accept(Player player, Round round) {
         long elapsed = Math.max(0L, System.currentTimeMillis() - round.startedAt());
         if (!round.claim(player.getUniqueId(), elapsed)) {
             if (!round.isClosed()) {
-                plugin.broadcaster().toSender(player, "answer-late", tokens(round, player, elapsed));
+                plugin.broadcaster().reply(player, "answer-late", tokens(round, player, elapsed), Settings.ReplyMode.CHAT);
             }
-            return true;
+            return;
         }
         if (!player.isOnline()) {
             if (round.beginPayout()) {
                 unpaid(round, player.getUniqueId(), player.getName());
             }
-            return true;
+            return;
         }
         SchedulerUtils.runForPlayer(plugin, player, () -> pay(player, round));
-        return true;
     }
 
     private void pay(Player player, Round round) {
@@ -294,10 +350,20 @@ public final class GameRunner {
         }
     }
 
-    private boolean duplicate(UUID playerId, String text) {
-        long now = System.nanoTime();
-        Recent previous = recent.put(playerId, new Recent(text, now));
-        return previous != null && previous.text.equals(text) && now - previous.nano < 200_000_000L;
+    /**
+     * Paper can fire the modern and the legacy chat event for the same line. The second one
+     * gets the same answer as the first, without judging the guess twice.
+     */
+    private Boolean duplicate(UUID playerId, String text) {
+        Recent previous = recent.get(playerId);
+        if (previous == null || !previous.text.equals(text)) {
+            return null;
+        }
+        return System.nanoTime() - previous.nano < 200_000_000L ? previous.hide : null;
+    }
+
+    private void remember(UUID playerId, String text, boolean hide) {
+        recent.put(playerId, new Recent(text, System.nanoTime(), hide));
     }
 
     private Map<String, String> tokens(Round round, Player player, Long elapsed) {
@@ -333,6 +399,6 @@ public final class GameRunner {
         }
     }
 
-    private record Recent(String text, long nano) {
+    private record Recent(String text, long nano, boolean hide) {
     }
 }

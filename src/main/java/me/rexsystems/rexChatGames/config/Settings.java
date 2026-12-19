@@ -22,6 +22,30 @@ public final class Settings {
     public record SoundSetting(boolean enabled, Sound sound, float volume, float pitch) {
     }
 
+    public enum ReplyMode {
+        CHAT,
+        ACTIONBAR,
+        NONE;
+
+        static ReplyMode parse(String raw, ReplyMode fallback) {
+            if (raw == null || raw.isBlank()) {
+                return fallback;
+            }
+            return switch (raw.trim().toLowerCase(Locale.ROOT).replace("_", "-")) {
+                case "chat", "message" -> CHAT;
+                case "actionbar", "action-bar" -> ACTIONBAR;
+                case "none", "off", "false" -> NONE;
+                default -> fallback;
+            };
+        }
+    }
+
+    public record ChatSetting(boolean hideWrongGuesses, boolean hideCorrectAnswers, ReplyMode wrongReply) {
+    }
+
+    public record HintSetting(boolean enabled, boolean everyone, int closeRange) {
+    }
+
     public record TitleSetting(boolean enabled, String title, String subtitle, int fadeIn, int stay, int fadeOut) {
     }
 
@@ -31,6 +55,8 @@ public final class Settings {
     private int minPlayers = 1;
     private boolean caseSensitive;
     private boolean warnOnCapitalization = true;
+    private ChatSetting chat = new ChatSetting(false, false, ReplyMode.ACTIONBAR);
+    private HintSetting hints = new HintSetting(true, true, 3);
     private Set<String> disabledWorlds = Set.of();
     private SoundSetting startSound = new SoundSetting(false, null, 1f, 1f);
     private SoundSetting winSound = new SoundSetting(false, null, 1f, 1f);
@@ -62,6 +88,15 @@ public final class Settings {
         minPlayers = Math.max(0, config.getInt("settings.min-players", 1));
         caseSensitive = config.getBoolean("settings.case-sensitive", false);
         warnOnCapitalization = config.getBoolean("settings.warn-on-capitalization", true);
+        chat = new ChatSetting(
+                config.getBoolean("chat.hide-wrong-guesses", false),
+                config.getBoolean("chat.hide-correct-answers", false),
+                ReplyMode.parse(config.getString("chat.wrong-answer-reply"), ReplyMode.ACTIONBAR));
+        String hintTarget = config.getString("games.guess-number.hints.show-to", "everyone");
+        hints = new HintSetting(
+                config.getBoolean("games.guess-number.hints.enabled", true),
+                hintTarget == null || !hintTarget.trim().equalsIgnoreCase("player"),
+                Math.max(0, config.getInt("games.guess-number.hints.close-range", 3)));
         disabledWorlds = lowerSet(config.getStringList("worlds.disabled"));
         startSound = sound(config, "sounds.start");
         winSound = sound(config, "sounds.win");
@@ -101,6 +136,14 @@ public final class Settings {
 
     public boolean warnOnCapitalization() {
         return warnOnCapitalization;
+    }
+
+    public ChatSetting chat() {
+        return chat;
+    }
+
+    public HintSetting hints() {
+        return hints;
     }
 
     public boolean worldAllowed(String world) {

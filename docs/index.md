@@ -7,7 +7,7 @@ RexChatGames runs a chat round on a timer, or when you start one. Seven types ar
 
 Messages use MiniMessage. Legacy `&` codes, `&#RRGGBB`, and `#RRGGBB` also work.
 
-A normal chat line stays in chat. The plugin cancels a line only while a round is active and the line is an answer attempt for that round.
+Chat stays chat. Answer attempts show in public chat like any other line, and the game reacts to them. You can hide wrong guesses or winning lines with the `chat` section of `config.yml`.
 
 ## Files
 

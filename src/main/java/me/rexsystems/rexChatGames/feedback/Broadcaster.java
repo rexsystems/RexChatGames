@@ -14,6 +14,8 @@ import java.util.Map;
 
 public final class Broadcaster {
 
+    private static final long REPLY_DELAY_TICKS = 2L;
+
     private final RexChatGames plugin;
 
     public Broadcaster(RexChatGames plugin) {
@@ -30,6 +32,52 @@ public final class Broadcaster {
         }
         Player player = sender instanceof Player online ? online : null;
         sender.sendMessage(Texts.render(player, template, plugin.settings().prefix(), values));
+    }
+
+    /**
+     * Answers one player a couple of ticks later, so the reply lands under their own chat line.
+     */
+    public void reply(Player player, String key, Map<String, String> values, Settings.ReplyMode mode) {
+        if (player == null || mode == null || mode == Settings.ReplyMode.NONE) {
+            return;
+        }
+        String template = plugin.settings().message(key);
+        if (template.isBlank()) {
+            return;
+        }
+        SchedulerUtils.runForPlayerLater(plugin, player, () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+            var text = Texts.render(player, template, plugin.settings().prefix(), values);
+            if (mode == Settings.ReplyMode.ACTIONBAR) {
+                player.sendActionBar(text);
+            } else {
+                player.sendMessage(text);
+            }
+        }, REPLY_DELAY_TICKS);
+    }
+
+    /**
+     * Sends a line to everyone who sees the round, a couple of ticks later, so it shows
+     * under the chat line that caused it.
+     */
+    public void toReceiversLater(String key, Map<String, String> values) {
+        String template = plugin.settings().message(key);
+        if (template.isBlank()) {
+            return;
+        }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!plugin.onlinePlayers().receives(player)) {
+                continue;
+            }
+            SchedulerUtils.runForPlayerLater(plugin, player, () -> {
+                if (!player.isOnline() || !plugin.onlinePlayers().receives(player)) {
+                    return;
+                }
+                player.sendMessage(Texts.render(player, template, plugin.settings().prefix(), values));
+            }, REPLY_DELAY_TICKS);
+        }
     }
 
     public void toReceivers(String key, Map<String, String> values, Settings.SoundSetting sound) {

@@ -16,6 +16,17 @@ settings:
   # Used only when case-sensitive is true.
   warn-on-capitalization: true
 
+# What happens to a player's chat line when it is an answer attempt.
+chat:
+  # Guesses stay in public chat like any other message, so players can still
+  # type numbers and words while a round runs. Set true to hide wrong guesses.
+  hide-wrong-guesses: false
+  # Set true to hide the winning line from chat. The win message still shows.
+  hide-correct-answers: false
+  # How a player is told a guess was wrong: actionbar, chat, or none.
+  # Guess-number uses its hints below instead.
+  wrong-answer-reply: actionbar
+
 worlds:
   disabled: []
 
@@ -71,6 +82,11 @@ messages:
   type-disabled: "{prefix}<red><white>{type-label}</white> is disabled."
   no-content: "{prefix}<red>That game has nothing to ask."
   answer-wrong: "{prefix}<red>That is not the answer."
+  answer-out-of-range: "{prefix}<red>Pick a number from <white>{min}</white> to <white>{max}</white>."
+  hint-higher: "{prefix}<white>{player}</white> <gray>guessed <white>{guess}</white>. <green>Higher!</green> <dark_gray>({low}-{high})"
+  hint-lower: "{prefix}<white>{player}</white> <gray>guessed <white>{guess}</white>. <red>Lower!</red> <dark_gray>({low}-{high})"
+  hint-higher-close: "{prefix}<white>{player}</white> <gray>guessed <white>{guess}</white>. <gold>Very close, a bit higher!</gold> <dark_gray>({low}-{high})"
+  hint-lower-close: "{prefix}<white>{player}</white> <gray>guessed <white>{guess}</white>. <gold>Very close, a bit lower!</gold> <dark_gray>({low}-{high})"
   answer-capitalization: "{prefix}<red>Right letters, wrong capitals."
   answer-late: "{prefix}<gray>Someone else was first."
   toggle-hidden: "{prefix}<gray>Game messages and sounds are hidden for you. Your own guesses still get a reply."
@@ -101,6 +117,13 @@ games:
     max: 100
     prompt: "Guess a whole number from {min} to {max}."
     hover: "Type only the number."
+    # After each wrong guess, say higher or lower and what range is still open.
+    hints:
+      enabled: true
+      # everyone: the whole server sees the hint. player: only the one who guessed.
+      show-to: everyone
+      # A guess this close to the number gets the "very close" hint. 0 turns it off.
+      close-range: 3
     rewards:
       commands:
         - "minecraft:give {player} diamond 1"

@@ -1,19 +1,17 @@
 ---
 title: FAQ
-description: Rounds, cancelled chat, rewards, and files.
+description: Rounds, guesses in chat, rewards, and files.
 sidebar:
   order: 1
 ---
 
-## A normal sentence disappeared from chat
+## Can players still chat while a round runs?
 
-The plugin cancels chat only when a round is active and the line is an answer attempt.
+Yes. Every line stays in public chat, guesses included. If someone types `90` during guess-number, everyone sees `90` and the game answers under it with higher or lower.
 
-For complete, trivia, type, reverse, and unscramble, that means the line matches an answer, ignoring capitals. Other lines stay.
+For complete, trivia, type, reverse, and unscramble, a line counts as an attempt only when it matches an answer, ignoring capitals. For guess-number and math, the whole line has to be an integer. `see you at 12` is never an attempt.
 
-For guess-number and math, the whole line has to be an integer. `12` is an attempt, including a wrong number. `see you at 12` is not, and it stays in chat.
-
-Players without `rexchatgames.play`, and players in `worlds.disabled`, are never cancelled.
+To hide attempts like older versions did, set `chat.hide-wrong-guesses: true`. `chat.hide-correct-answers: true` hides the winning line too. Players without `rexchatgames.play`, and players in `worlds.disabled`, are never hidden.
 
 ## The second correct answer got nothing
 
@@ -25,7 +23,7 @@ Rewards run on the winner's player scheduler. If that player is gone before the 
 
 ## I toggled games off and still won
 
-`/rexchatgames toggle` hides announcements, the title, the action bar, and sounds. It does not take away `rexchatgames.play`. A correct answer still pays. Your own wrong-answer reply still shows, so a cancelled guess is not silent.
+`/rexchatgames toggle` hides announcements, the title, the action bar, and sounds. It does not take away `rexchatgames.play`. A correct answer still pays. Your own wrong-answer reply and guess-number hints still reach you.
 
 ## Unscramble mixed two words together
 

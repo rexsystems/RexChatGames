@@ -21,6 +21,16 @@ sidebar:
 
 Players who used `/rexchatgames toggle` still count toward `min-players`. They do not see the round.
 
+## chat
+
+| Key | What it does |
+|---|---|
+| `hide-wrong-guesses` | `false` keeps wrong guesses in public chat. `true` hides them, like older versions did. |
+| `hide-correct-answers` | `false` keeps the winning line in chat, right above the win message. `true` hides it. |
+| `wrong-answer-reply` | How a player hears that a guess was wrong: `actionbar`, `chat`, or `none`. Guess-number uses its hints instead. |
+
+Replies and hints arrive a moment after the guess, so they show under the player's own line. The chat format from RexChat or any other chat plugin is not touched, because the line is no longer cancelled.
+
 ## worlds
 
 `worlds.disabled` is a deny list. Players in those worlds do not see rounds, and their chat is not treated as an answer. An empty list means every world.
@@ -45,6 +55,6 @@ The action bar uses `actionbar.text` for the same moment as the title. `{prompt}
 
 `{hover}` comes from that game's `hover` field. It is plain text, so write the hint there and keep the color in `messages.start`.
 
-Other tokens on broadcast lines: `{prefix}`, `{type}`, `{type-label}`, `{prompt}`, `{answer}`, `{player}`, `{time}`, `{min}`, `{max}`.
+Other tokens on broadcast lines: `{prefix}`, `{type}`, `{type-label}`, `{prompt}`, `{answer}`, `{player}`, `{time}`, `{min}`, `{max}`. Guess-number hints and `answer-out-of-range` also get `{guess}`, `{low}`, and `{high}`.
 
 `{player}`, `{prompt}`, `{answer}`, and `{hover}` are inserted as plain text. Color belongs in the template.
