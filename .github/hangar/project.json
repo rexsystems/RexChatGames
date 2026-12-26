@@ -1,0 +1,27 @@
+{
+  "name": "RexChatGames",
+  "repo": "rexsystems/RexChatGames",
+  "description": "Seven chat games for Paper, Purpur, and Folia",
+  "category": "games",
+  "keywords": [
+    "chatgames",
+    "trivia",
+    "chat",
+    "games",
+    "rewards"
+  ],
+  "tags": [
+    "SUPPORTS_FOLIA"
+  ],
+  "files": [
+    {
+      "glob": "target/*.jar",
+      "platforms": [
+        "PAPER"
+      ]
+    }
+  ],
+  "min_versions": {
+    "PAPER": "1.21"
+  }
+}
